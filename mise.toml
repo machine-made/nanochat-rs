@@ -1,0 +1,9 @@
+[tasks.check]
+description = "Run the commands of the CI workflow: check, fmt, clippy, tests (needs the timeout command: on macOS, install GNU coreutils)"
+run = [
+  "cargo check --locked",
+  "cargo fmt --check",
+  "cargo clippy --locked --all-targets -- -D warnings",
+  "cargo test --locked --no-run",
+  "timeout 10s cargo test --locked -q",
+]
