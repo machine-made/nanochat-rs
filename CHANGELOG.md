@@ -2,7 +2,7 @@
 
 ## 0.1.0
 
-- Scalar mini-gpt model-kind path with parity tests
+- Scalar mini-gpt model-kind path
 - Tensor mini-gpt dispatch and expanded tensor tests
 - Optional AdamW optimizer and upstream-style lr schedule for scalar training
 - Train/val loss reporting and parity-aligned scheduling
