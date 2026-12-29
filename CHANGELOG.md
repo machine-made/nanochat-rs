@@ -2,7 +2,7 @@
 
 ## 0.1.0
 
-- Scalar mini-gpt model-kind path
+- Scalar engine mode for the mini-gpt model kind, with training and sampling tests
 - Tensor mini-gpt dispatch and expanded tensor tests
 - Optional AdamW optimizer and upstream-style lr schedule for scalar training
 - Train/val loss reporting and parity-aligned scheduling
