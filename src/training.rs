@@ -228,3 +228,141 @@ pub fn split_train_val_pairs(token_ids: &[usize]) -> Result<PairSplits, Training
     };
     Ok((train_pairs, val_pairs))
 }
+
+#[cfg(test)]
+mod tests {
+    use rand::SeedableRng;
+    use rand::rngs::StdRng;
+
+    use super::{
+        EVAL_PAIRS, LrSchedule, TrainingDataError, build_pairs, build_transition_counts,
+        eval_pairs_slice, lr_multiplier_with_schedule, sample_index, split_train_val_tokens,
+        weighted_choice,
+    };
+
+    fn assert_close(actual: f64, expected: f64) {
+        assert!(
+            (actual - expected).abs() < 1e-12,
+            "expected {expected}, got {actual}"
+        );
+    }
+
+    #[test]
+    fn sqrt_schedule_holds_then_decays_to_zero() {
+        let total_steps = 16;
+        // Middle of the run: warmdown starts after step 8.
+        for step in [0, 4, 8] {
+            assert_close(
+                lr_multiplier_with_schedule(step, total_steps, LrSchedule::Sqrt),
+                1.0,
+            );
+        }
+
+        let after_middle = lr_multiplier_with_schedule(9, total_steps, LrSchedule::Sqrt);
+        assert!(after_middle < 1.0);
+
+        // progress = (12 - 8) / 8 = 0.5, so decay = 1 - sqrt(0.5).
+        let expected = 1.0 - 0.5_f64.sqrt();
+        assert_close(
+            lr_multiplier_with_schedule(12, total_steps, LrSchedule::Sqrt),
+            expected,
+        );
+
+        assert_close(
+            lr_multiplier_with_schedule(total_steps, total_steps, LrSchedule::Sqrt),
+            0.0,
+        );
+    }
+
+    #[test]
+    fn schedules_return_one_for_zero_total_steps() {
+        for schedule in [LrSchedule::Linear, LrSchedule::Sqrt] {
+            assert_close(lr_multiplier_with_schedule(0, 0, schedule), 1.0);
+            assert_close(lr_multiplier_with_schedule(5, 0, schedule), 1.0);
+        }
+    }
+
+    #[test]
+    fn weighted_choice_returns_zero_when_all_weights_are_zero() {
+        let mut rng = StdRng::seed_from_u64(11);
+        let weights = [0.0, 0.0, 0.0, 0.0];
+        for _ in 0..64 {
+            assert_eq!(weighted_choice(&weights, &mut rng), 0);
+        }
+    }
+
+    #[test]
+    fn weighted_choice_never_picks_zero_weight_entries() {
+        let mut rng = StdRng::seed_from_u64(23);
+        let weights = [0.0, 2.0, 0.0, 3.0, 0.0];
+        for _ in 0..500 {
+            let picked = weighted_choice(&weights, &mut rng);
+            assert!(
+                picked == 1 || picked == 3,
+                "picked zero-weight index {picked}"
+            );
+        }
+    }
+
+    #[test]
+    fn sample_index_never_returns_bos() {
+        let bos_id = 1;
+        let mut row = vec![1_u64; 5];
+        row[bos_id] = 10_000;
+        let transition_counts = vec![row; 5];
+        let mut rng = StdRng::seed_from_u64(31);
+        for _ in 0..500 {
+            let sampled = sample_index(&transition_counts, 0, bos_id, 1.0, &mut rng);
+            assert_ne!(sampled, bos_id);
+        }
+    }
+
+    #[test]
+    fn build_transition_counts_starts_at_one_and_counts_pairs() {
+        let counts = build_transition_counts(3, &[(0, 1), (0, 1), (2, 0)]);
+        for row in &counts {
+            for &entry in row {
+                assert!(entry >= 1);
+            }
+        }
+        assert_eq!(counts[0][1], 1 + 2);
+        assert_eq!(counts[2][0], 1 + 1);
+        assert_eq!(counts[0][0], 1);
+        assert_eq!(counts[1][2], 1);
+    }
+
+    #[test]
+    fn short_token_slices_return_empty_dataset_error() {
+        for tokens in [vec![], vec![7]] {
+            assert!(matches!(
+                build_pairs(&tokens),
+                Err(TrainingDataError::EmptyDataset)
+            ));
+            assert!(matches!(
+                split_train_val_tokens(&tokens),
+                Err(TrainingDataError::EmptyDataset)
+            ));
+        }
+    }
+
+    #[test]
+    fn split_train_val_tokens_two_tokens_keep_both_parts_valid() {
+        let tokens = vec![3, 4];
+        let (train, val) = split_train_val_tokens(&tokens).expect("two tokens must split");
+        assert_eq!(train, tokens);
+        assert_eq!(val, tokens);
+        assert!(build_pairs(&train).is_ok());
+        assert!(build_pairs(&val).is_ok());
+    }
+
+    #[test]
+    fn eval_pairs_slice_stops_at_eval_pairs() {
+        let pairs: Vec<(usize, usize)> = (0..EVAL_PAIRS + 5).map(|i| (i, i + 1)).collect();
+        let slice = eval_pairs_slice(&pairs);
+        assert_eq!(slice.len(), EVAL_PAIRS);
+        assert_eq!(slice, &pairs[..EVAL_PAIRS]);
+
+        let few = vec![(1, 2), (3, 4)];
+        assert_eq!(eval_pairs_slice(&few), few.as_slice());
+    }
+}
