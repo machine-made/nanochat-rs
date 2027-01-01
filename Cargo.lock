@@ -541,7 +541,7 @@ name = "nanochat-rs"
 version = "0.1.0"
 dependencies = [
  "clap",
- "rand 0.10.4",
+ "rand 0.10.5",
  "tch",
 ]
 
@@ -712,9 +712,9 @@ dependencies = [
 
 [[package]]
 name = "rand"
-version = "0.10.4"
+version = "0.10.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8f6fa277c67e6ea590466f04c3fe82cb509f0864fe470643e5570de9514a9b11"
+checksum = "c3c39e495a89562f371647a166266ac5e2e5e1734a9961edbf41222eab2697d7"
 dependencies = [
  "chacha20",
  "getrandom 0.4.3",
@@ -881,9 +881,9 @@ dependencies = [
 
 [[package]]
 name = "tch"
-version = "0.27.0"
+version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a99c3d1797ceda013f4247f46db8fdb4326cd9000cd6602efaf8487a16e12efa"
+checksum = "d7e00ba30788c56d9de8a9c6298fe043d3392f87972abb3c2e26f13d128b60f7"
 dependencies = [
  "half",
  "lazy_static",
@@ -938,9 +938,9 @@ checksum = "7694e1cfe791f8d31026952abf09c69ca6f6fa4e1a1229e18988f06a04a12dca"
 
 [[package]]
 name = "torch-sys"
-version = "0.27.0"
+version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1bceb2831b7d9e15d260e380568ea67860e561cede16c1004f0e817b8a504352"
+checksum = "369a3c3738c487bb64546f180b6767d69bb0e6a6dacd09a408767230a6fec713"
 dependencies = [
  "anyhow",
  "cc",
